@@ -17,6 +17,7 @@
 # for instructions
 
 import argparse
+from html import escape
 import logging
 import os
 import xml.etree.ElementTree as ET
@@ -277,17 +278,6 @@ def add_sub_tree(
     if subtree_id is None:
         raise RuntimeError('SubTree node has no ID attribute')
 
-    # Create a unique dot node for this SubTree element
-    subtree_dot_name = str(hash(parent_node))
-    dot.node(
-        subtree_dot_name,
-        f'SubTree: {subtree_id}',
-        color=node_color('SubTree'),
-        style='filled',
-        shape='box'
-    )
-    dot.edge(parent_dot_name, subtree_dot_name)
-
     # Try to expand it if present, otherwise leave it as a leaf
     try:
         behavior_tree = find_behavior_tree(xml_tree, subtree_id)
@@ -298,7 +288,7 @@ def add_sub_tree(
         return
 
     # Recurse into the referenced tree
-    convert_subtree(dot, behavior_tree, subtree_dot_name, xml_tree)
+    convert_subtree(dot, behavior_tree, parent_dot_name, xml_tree)
 
 
 def add_nodes(
@@ -328,10 +318,10 @@ def make_label(node: ET.Element) -> str:
     label += f"<tr><td align='text'><i>{node.tag}</i></td></tr>"
     name = node.get('name')
     if name:
-        label += f"<tr><td align='text'><b>{name}</b></td></tr>"
+        label += f"<tr><td align='text'><b>{escape(name)}</b></td></tr>"
 
     for param_name, value in node.items():
-        label += f"<tr><td align='left'><sub>{param_name}={value}</sub></td></tr>"
+        label += f"<tr><td align='left'><sub>{param_name}={escape(value)}</sub></td></tr>"
     label += '</table> >'
     return label
 
