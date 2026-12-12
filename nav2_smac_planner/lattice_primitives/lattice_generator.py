@@ -326,8 +326,8 @@ class LatticeGenerator:
         prior_end_poses = index.Index()
         # Use the minimum trajectory length to find the starting wave front
         min_trajectory_length = self._compute_min_trajectory_length()
-        wave_front_start_pos = int(
-            np.round(min_trajectory_length / self.grid_resolution)
+        wave_front_start_pos = max(
+            1, int(np.round(min_trajectory_length / self.grid_resolution))
         )
         wave_front_cur_pos = wave_front_start_pos
         iterations_without_trajectory = 0
@@ -674,7 +674,7 @@ class LatticeGenerator:
             # Calculate number of steps needed to rotate by roughly 10 degrees
             # for each pose
             angle_dif = angle_difference(start_angle, next_angle)
-            steps = int(round(angle_dif / np.deg2rad(10))) + 1
+            steps = max(2, int(round(angle_dif / np.deg2rad(10))) + 1)
 
             position = np.full(steps, 0)
             left_yaws = interpolate_yaws(start_angle, next_angle, True, steps)
