@@ -14,6 +14,7 @@
 
 import unittest
 
+from nav2_smac_planner.lattice_primitives.generate_motion_primitives import create_header
 from nav2_smac_planner.lattice_primitives.lattice_generator import LatticeGenerator
 import numpy as np
 
@@ -121,6 +122,42 @@ class TestOmniLatticeGenerator(unittest.TestCase):
                 self.assertAlmostEqual(
                     trajectory.parameters.total_length, displacement, delta=0.00001
                 )
+
+
+class TestLatticeHeadings(unittest.TestCase):
+
+    def config(self, count, resolution, threshold, model):
+        return dict(
+            motion_model=model, turning_radius=0.5, grid_resolution=resolution,
+            stopping_threshold=threshold, num_of_headings=count,
+            trajectory_distinctness_ratio=0.9,
+        )
+
+    def test_small_starting_wave(self):
+        paths = LatticeGenerator(self.config(64, 0.1, 5, 'ackermann')).run()
+        self.assertTrue(paths)
+        for group in paths.values():
+            for trajectory in group:
+                self.assertGreater(trajectory.parameters.total_length, 0)
+
+    def test_short_rotations(self):
+        generator = LatticeGenerator(self.config(64, 0.05, 5, 'diff'))
+        paths = generator._add_in_place_turns({a: [] for a in generator.headings})
+        for group in paths.values():
+            self.assertEqual(len(group), 2)
+            for turn in group:
+                self.assertGreaterEqual(len(turn.path.yaws), 2)
+                error = turn.path.yaws[-1] - turn.parameters.end_angle
+                self.assertAlmostEqual(np.arctan2(np.sin(error), np.cos(error)), 0)
+
+    def test_incomplete_heading_set(self):
+        for count in (16, 24):
+            config = self.config(count, 0.05, 1, 'diff')
+            with self.assertRaisesRegex(ValueError, 'stopping_threshold'):
+                create_header(config, LatticeGenerator(config).run())
+            config['stopping_threshold'] = 5
+            header = create_header(config, LatticeGenerator(config).run())
+            self.assertEqual(len(header['lattice_metadata']['heading_angles']), count)
 
 
 if __name__ == '__main__':
